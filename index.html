@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Briefing do seu site | Samuel Teodoro</title>
+<meta property="og:title" content="Briefing do seu site">
+<meta property="og:description" content="Algumas perguntas rápidas para eu montar o seu projeto.">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0d0a14;color:#f3eefa;font:17px/1.55 'Exo 2',system-ui,sans-serif}
+main{max-width:680px;margin:auto;padding:28px 20px 64px}
+header img{height:52px;display:block;margin-bottom:28px}
+h1{font-size:clamp(1.8rem,7vw,2.6rem);line-height:1.15;margin:0 0 12px;overflow-wrap:anywhere}
+.intro{color:#cdbde6;margin:0 0 8px}
+fieldset{border:0;border-top:2px solid #6c20bb;margin:36px 0 0;padding:0}
+legend{font-size:1.35rem;font-weight:800;color:#c77dff;padding:0 14px 0 0}
+.q{margin-top:22px}
+.q>label,.t{display:block;font-weight:600;margin-bottom:8px}
+.q small{font-weight:400;color:#b3a4c9}
+input[type=text],input[type=tel],input[type=email],textarea{width:100%;background:#1a1426;color:inherit;border:1px solid #7a62a3;border-radius:8px;padding:13px;font:inherit}
+textarea{min-height:104px;resize:vertical}
+.q>.o{display:flex;gap:12px;align-items:flex-start;margin:0;padding:9px 0;font-weight:400;cursor:pointer}
+.o input{width:22px;height:22px;margin:2px 0 0;flex:none;accent-color:#963af2}
+:focus-visible{outline:3px solid #c77dff;outline-offset:2px}
+button{width:100%;margin-top:32px;background:#6c20bb;color:#fff;border:0;border-radius:8px;padding:17px;font:800 1.1rem 'Exo 2',sans-serif;cursor:pointer}
+button:disabled{opacity:.6}
+#aviso{margin-top:16px;color:#ffb4b4;font-weight:600}
+.mel{position:absolute;left:-9999px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header><img src="logo.png" alt="Samuel Teodoro"></header>
+<form id="f">
+<h1 id="ola">Vamos planejar o seu site</h1>
+<p class="intro">Leva cerca de 10 minutos. Responda o que souber; o que faltar, a gente conversa. Não envie senhas nem dados de cartão.</p>
+<div id="perguntas"></div>
+<div class="mel" aria-hidden="true"><label>Não preencha <input name="mel" tabindex="-1" autocomplete="off"></label></div>
+<button>Enviar briefing</button>
+<p id="aviso" role="alert"></p>
+</form>
+<section id="fim" hidden tabindex="-1"><h1>Recebi o seu briefing!</h1><p class="intro">Obrigado. Vou ler tudo e falo com você pelo WhatsApp. Se tiver logo e fotos dos trabalhos, já pode me mandar por lá.</p></section>
+<noscript>Ative o JavaScript para preencher o briefing.</noscript>
+</main>
+<script>
+// Endereço do app da Web do Google Apps Script (termina em /exec)
+const ENVIO = 'https://script.google.com/macros/s/AKfycbxgX8sQoaV6UiSQHTZ3zm9XYKB7PHL568600iZi_RCHdxBAMLEUgBfzPBvI6v1w34Jz/exec';
+
+// [tipo, pergunta, obrigatória, opções]
+const PARTES = {
+  'Sobre a empresa': [
+    ['text', 'Nome da empresa', 1],
+    ['text', 'Seu nome e sua função na empresa', 1],
+    ['tel', 'WhatsApp com DDD', 1],
+    ['email', 'E-mail'],
+    ['area', 'O que a empresa faz? Conte do seu jeito, como explicaria a um cliente.', 1],
+    ['text', 'Quais cidades ou regiões vocês atendem?', 1],
+    ['area', 'Por que um cliente escolhe vocês e não o concorrente?'],
+  ],
+  'O que o site precisa fazer': [
+    ['checkbox', 'O que você espera do site?', 1, ['Receber pedidos de orçamento', 'Mostrar trabalhos já feitos', 'Passar mais confiança', 'Aparecer no Google', 'Explicar os serviços', 'Vender pela internet']],
+    ['area', 'Quais serviços ou produtos devem aparecer? Comece pelo que você mais quer vender.', 1],
+    ['area', 'Quem é o cliente que você quer atrair?'],
+    ['checkbox', 'Quais páginas ou partes você imagina?', 0, ['Início', 'Sobre a empresa', 'Serviços', 'Trabalhos realizados', 'Vídeos', 'Depoimentos de clientes', 'Perguntas frequentes', 'Contato', 'Ainda não sei']],
+  ],
+  'O que já existe': [
+    ['text', 'Já tem site ou domínio (exemplo: suaempresa.com.br)? Escreva o endereço.'],
+    ['text', 'Instagram, Facebook ou perfil no Google'],
+    ['checkbox', 'O que você já tem pronto?', 0, ['Logo', 'Cores definidas', 'Fotos próprias dos trabalhos', 'Vídeos', 'Textos', 'Nada disso ainda']],
+  ],
+  'Visual': [
+    ['area', 'Cole o link de sites de que você gosta e diga o que gostou em cada um.'],
+    ['area', 'Tem algo que você não quer no site?'],
+  ],
+  'Prazo e investimento': [
+    ['radio', 'Para quando você precisa do site?', 1, ['O quanto antes', 'Em até 1 mês', 'Em 2 a 3 meses', 'Sem pressa']],
+    ['radio', 'Quanto pretende investir na criação?', 0, ['Até R$ 900', 'De R$ 900 a R$ 1.400', 'De R$ 1.400 a R$ 2.200', 'De R$ 2.200 a R$ 4.200', 'Acima de R$ 4.200', 'Quero uma orientação']],
+    ['radio', 'Depois de pronto, quem vai atualizar o site?', 0, ['Quero que o Samuel cuide todo mês', 'Alguém da minha empresa', 'Ainda não sei']],
+    ['text', 'Quem aprova o projeto?'],
+    ['area', 'Quer contar mais alguma coisa?'],
+    ['checkbox', 'Uso das informações', 1, ['Autorizo o Samuel Teodoro a usar estas respostas para preparar minha proposta e meu projeto e para falar comigo sobre eles.']],
+  ],
+};
+const $ = id => document.getElementById(id), f = $('f'), titulos = [];
+const novo = (tag, props = {}, ...filhos) => { const e = Object.assign(document.createElement(tag), props); e.append(...filhos); return e; };
+
+for (const [parte, perguntas] of Object.entries(PARTES)) {
+  const campo = novo('fieldset', {}, novo('legend', { textContent: parte }));
+  for (const [tipo, titulo, obrigatoria, opcoes] of perguntas) {
+    const name = 'p' + titulos.push({ titulo, tipo, obrigatoria }), extra = obrigatoria ? '' : novo('small', { textContent: ' (opcional)' });
+    if (opcoes) {
+      const id = name + 't', g = novo('div', { className: 'q' }, novo('span', { id, className: 't' }, titulo, extra));
+      g.setAttribute('role', 'group'); g.setAttribute('aria-labelledby', id);
+      for (const o of opcoes) g.append(novo('label', { className: 'o' }, novo('input', { type: tipo, name, value: o, required: tipo === 'radio' && !!obrigatoria }), o));
+      campo.append(g);
+    } else {
+      const c = novo(tipo === 'area' ? 'textarea' : 'input', { id: name, name, required: !!obrigatoria, maxLength: tipo === 'area' ? 3000 : 300 });
+      if (tipo !== 'area') c.type = tipo;
+      campo.append(novo('div', { className: 'q' }, novo('label', { htmlFor: name }, titulo, extra), c));
+    }
+  }
+  $('perguntas').append(campo);
+}
+
+// Link do cliente: ?c=Nome da empresa
+const cliente = (new URLSearchParams(location.search).get('c') || '').trim().slice(0, 80);
+const chave = 'briefing:' + cliente;
+if (cliente) { $('ola').textContent = `Olá, ${cliente}! Vamos planejar o seu site`; f.elements.p1.value = cliente; }
+
+// Rascunho no aparelho do cliente, para não perder nada se a página fechar
+try {
+  for (const [n, v] of JSON.parse(localStorage[chave] || '[]')) for (const c of f.querySelectorAll(`[name="${n}"]`)) c.type === 'checkbox' || c.type === 'radio' ? c.checked ||= c.value === v : c.value = v;
+} catch {}
+f.addEventListener('input', () => { conferir(); try { localStorage[chave] = JSON.stringify([...new FormData(f)]); } catch {} });
+
+function conferir() {
+  titulos.forEach(({ tipo, obrigatoria }, i) => {
+    if (tipo !== 'checkbox' || !obrigatoria) return;
+    const cs = [...f.querySelectorAll(`[name="p${i + 1}"]`)];
+    cs[0].setCustomValidity(cs.some(c => c.checked) ? '' : 'Marque pelo menos uma opção.');
+  });
+}
+conferir();
+
+f.addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const dados = new FormData(f), botao = f.querySelector('button');
+  botao.disabled = true; botao.textContent = 'Enviando...'; $('aviso').textContent = '';
+  try {
+    if (!ENVIO) throw 0;
+    const r = await fetch(ENVIO, { method: 'POST', body: JSON.stringify({ mel: dados.get('mel'), empresa: dados.get('p1'), respostas: titulos.map(({ titulo }, i) => [titulo, dados.getAll('p' + (i + 1)).join('; ')]) }) });
+    if (!(await r.json()).ok) throw 0;
+    try { localStorage.removeItem(chave); } catch {}
+    f.hidden = true; $('fim').hidden = false; $('fim').focus(); scrollTo(0, 0);
+  } catch {
+    $('aviso').textContent = 'Não consegui enviar agora. Suas respostas continuam aqui: tente de novo em instantes ou me avise pelo WhatsApp.';
+  }
+  botao.disabled = false; botao.textContent = 'Enviar briefing';
+});
+</script>
+</body>
+</html>
