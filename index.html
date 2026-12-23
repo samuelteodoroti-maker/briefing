@@ -27,9 +27,8 @@ textarea{min-height:104px;resize:vertical}
 :focus-visible{outline:3px solid #c77dff;outline-offset:2px}
 button{width:100%;margin-top:32px;background:#6c20bb;color:#fff;border:0;border-radius:8px;padding:17px;font:800 1.1rem 'Exo 2',sans-serif;cursor:pointer}
 button:disabled{opacity:.6}
-#aviso{margin-top:16px;color:#ffb4b4;font-weight:600}
+#aviso{margin-top:16px;font-weight:600}
 #zap{display:block;margin-top:16px;background:#1f7a45;color:#fff;border-radius:8px;padding:17px;text-align:center;font-weight:800;text-decoration:none}
-.mel{position:absolute;left:-9999px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -40,17 +39,13 @@ button:disabled{opacity:.6}
 <h1 id="ola">Vamos planejar o seu site</h1>
 <p class="intro">Leva cerca de 10 minutos. Responda o que souber; o que faltar, a gente conversa. Não envie senhas nem dados de cartão.</p>
 <div id="perguntas"></div>
-<div class="mel" aria-hidden="true"><label>Não preencha <input name="mel" tabindex="-1" autocomplete="off"></label></div>
-<button>Enviar briefing</button>
+<button>Enviar pelo WhatsApp</button>
 <p id="aviso" role="alert"></p>
-<a id="zap" target="_blank" rel="noopener" hidden>Enviar pelo WhatsApp</a>
+<a id="zap" target="_blank" rel="noopener" hidden>Abrir o WhatsApp</a>
 </form>
-<section id="fim" hidden tabindex="-1"><h1>Recebi o seu briefing!</h1><p class="intro">Obrigado. Vou ler tudo e falo com você pelo WhatsApp. Se tiver logo e fotos dos trabalhos, já pode me mandar por lá.</p></section>
 <noscript>Ative o JavaScript para preencher o briefing.</noscript>
 </main>
 <script>
-// Endereço do app da Web do Google Apps Script (termina em /exec)
-const ENVIO = 'https://script.google.com/macros/s/AKfycbxgX8sQoaV6UiSQHTZ3zm9XYKB7PHL568600iZi_RCHdxBAMLEUgBfzPBvI6v1w34Jz/exec';
 
 const WHATSAPP = '5521959331138';
 
@@ -130,27 +125,20 @@ function conferir() {
 }
 conferir();
 
-f.addEventListener('submit', async ev => {
+f.addEventListener('submit', ev => {
   ev.preventDefault();
-  const dados = new FormData(f), botao = f.querySelector('button');
-  botao.disabled = true; botao.textContent = 'Enviando...'; $('aviso').textContent = ''; $('zap').hidden = true;
-  const respostas = titulos.map(({ titulo }, i) => [titulo, dados.getAll('p' + (i + 1)).join('; ')]);
-  try {
-    if (!ENVIO) throw 0;
-    const r = await fetch(ENVIO, { method: 'POST', body: JSON.stringify({ mel: dados.get('mel'), empresa: dados.get('p1'), respostas }) });
-    if (!(await r.json()).ok) throw 0;
-    try { localStorage.removeItem(chave); } catch {}
-    f.hidden = true; $('fim').hidden = false; $('fim').focus(); scrollTo(0, 0);
-  } catch {
-    const texto = `Briefing: ${dados.get('p1')}\n\n` + respostas.filter(([, r]) => r.trim()).map(([p, r]) => `*${p}*\n${r.trim()}`).join('\n\n');
-    // Link comprido demais não abre em alguns celulares: aí as respostas vão copiadas.
-    const longo = encodeURIComponent(texto).length > 6000;
-    $('zap').href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(longo ? `Oi, Samuel! Segue o briefing da ${dados.get('p1')}:` : texto)}`;
-    $('zap').onclick = longo ? () => navigator.clipboard.writeText(texto).catch(() => {}) : null;
-    $('zap').hidden = false;
-    $('aviso').textContent = 'Falta um passo: toque no botão verde para me mandar as respostas pelo WhatsApp.' + (longo ? ' Elas serão copiadas: cole na conversa e envie.' : '');
-  }
-  botao.disabled = false; botao.textContent = 'Enviar briefing';
+  const dados = new FormData(f), empresa = dados.get('p1').trim();
+  const respostas = titulos.map(({ titulo }, i) => [titulo, dados.getAll('p' + (i + 1)).join('; ').trim()]);
+  const texto = `Briefing: ${empresa}\n\n` + respostas.filter(([, r]) => r).map(([p, r]) => `*${p}*\n${r}`).join('\n\n');
+  // Link comprido demais não abre em alguns celulares: aí as respostas vão copiadas.
+  const longo = encodeURIComponent(texto).length > 6000, zap = $('zap');
+  zap.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(longo ? `Oi, Samuel! Segue o briefing da ${empresa}:` : texto)}`;
+  zap.onclick = longo ? () => navigator.clipboard.writeText(texto).catch(() => {}) : null;
+  zap.hidden = false;
+  $('aviso').textContent = longo
+    ? 'Suas respostas são longas. Ao tocar no botão verde, elas serão copiadas: cole na conversa e envie.'
+    : 'Agora é só enviar a mensagem no WhatsApp. Se ele não abriu, toque no botão verde.';
+  if (!longo) location.href = zap.href;
 });
 </script>
 </body>
